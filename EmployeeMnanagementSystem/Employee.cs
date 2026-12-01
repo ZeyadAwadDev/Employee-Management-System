@@ -1,15 +1,19 @@
 ﻿
 using Humanizer;
+using System.Text.Json.Serialization;
 
 namespace Employee_Managment_System
 {
-        public class Employee:IEmployeeAction,IComparable<Employee>
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+    [JsonDerivedType(typeof(Developer), "developer")]
+    [JsonDerivedType(typeof(Manager), "manager")]
+    public class Employee:IEmployeeAction,IComparable<Employee>
         {
             private int _id;
             private string _name;
-            private double _salary;
-
-            public Employee(int id, string name, double salary, EmployeeState state)
+            private decimal _salary;
+        [JsonConstructor]
+        public Employee(int id, string name, decimal salary, EmployeeState state)
             {
                 if(id<=0)
                     throw new ArgumentOutOfRangeException(nameof(id), "id must be grater than zero");
@@ -18,13 +22,13 @@ namespace Employee_Managment_System
                 throw new ArgumentException("Name cannot be null, empty, or whitespace.", nameof(name));
                 }
                
-                _name = name;
+                _name = name.Trim();
                 if(salary<0)
                     throw new  ArgumentOutOfRangeException(nameof(salary));
                 _salary = salary;
                 this.state = state;
             }
-            public Employee(int id, string name, double salary):this (id, name,salary,EmployeeState.Active) {
+            public Employee(int id, string name, decimal salary):this (id, name,salary,EmployeeState.Active) {
                 
 
                
@@ -35,7 +39,7 @@ namespace Employee_Managment_System
             {
                 get { return _id; }
             }
-            public double salary
+            public decimal salary
             {
                 get { return _salary; }
                 private set { _salary = value; }
@@ -45,7 +49,7 @@ namespace Employee_Managment_System
             get{return _name; }
         }
           
-            public double CalculateSalary(double bouns)
+            public decimal CalculateSalary(decimal bouns)
             {
                 return _salary + bouns;
             }
@@ -53,13 +57,13 @@ namespace Employee_Managment_System
             {
 
                 Console.WriteLine($"Employee Id :{_id}\n Employee " +
-                    $"Name:{_name}\n salay is{_salary}\n Final SAlary:{CalculateSalary(150)}\n State:{state.Humanize()} ");
+                    $"Name:{_name}\n salay is{_salary}\n Final SAlary:{CalculateSalary(150m)}\n State:{state.Humanize()} ");
             }
             public override string ToString()
             {
                 return $" Id:{_id}Name: {_name} salary:{_salary}";
             }
-            public Employee UpdateSalary(double newsalary)
+            public Employee UpdateSalary(decimal newsalary)
             {
                 if(newsalary<0)
                     throw new ArgumentOutOfRangeException(nameof(newsalary));
@@ -68,6 +72,8 @@ namespace Employee_Managment_System
             }
             public Employee ChangeState(EmployeeState newState)
             {
+            if(!Enum.IsDefined(typeof(EmployeeState), newState))
+                throw new ArgumentOutOfRangeException(nameof(newState));
                 if(state ==EmployeeState.Resigned)
                     throw new InvalidOperationException(nameof(newState)); 
 

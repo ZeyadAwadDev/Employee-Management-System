@@ -1,14 +1,16 @@
-﻿namespace Employee_Managment_System
+﻿using System.Text.Json.Serialization;
+namespace Employee_Managment_System
 {
         public class Manager : Employee
         {
             public int TeamSize {  get;private set; }
-            public Manager(int id,string name,double salry,int teamsize):base(id,name,salry )
+        [JsonConstructor]
+            public Manager(int id,string name,decimal salary,int teamSize):base(id,name,salary )
             {
-                if(teamsize>0)
-                TeamSize = teamsize;
+                if(teamSize>0)
+                TeamSize = teamSize;
                 else
-                    throw new ArgumentOutOfRangeException(nameof(teamsize));
+                    throw new ArgumentOutOfRangeException(nameof(teamSize));
             }
             public override void PrintEmployeeInfo()
             {

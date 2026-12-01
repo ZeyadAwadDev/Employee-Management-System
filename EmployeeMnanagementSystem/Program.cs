@@ -1,25 +1,33 @@
-﻿using Humanizer;
-
+﻿using System.Text.Json;
 namespace Employee_Managment_System
 {
     internal partial class Program
     {
         static void Main(string[] args)
         {
-            
-                // Load employees from file
+            static void Main(string[] args)
+            {
+                // Load employees from JSON file
                 List<Employee> employees = LoadEmployees();
 
-                // Create Dictionary
-                Dictionary<int, Employee> employeeDictionary =
-                    employees.ToDictionary(emp => emp.ID);
+                // Check if employees exist
+                if (employees.Count == 0)
+                {
+                    Console.WriteLine("No employees found.");
+                    return;
+                }
 
                 // Display employees
-                foreach (var employee in employees)
+                Console.WriteLine("========== Employee Management System ==========");
+
+                foreach (Employee employee in employees)
                 {
                     employee.PrintEmployeeInfo();
+                    Console.WriteLine("----------------------------------------");
                 }
             }
+
+        }
         
         public static IEnumerable<Employee> GetActiveEmplyees(List<Employee> employees)
         {
@@ -31,7 +39,7 @@ namespace Employee_Managment_System
                 }
             }
         }
-        public static int FindEmployeeBySalary(List<Employee> employees, double Salary)
+        public static int FindEmployeeBySalary(List<Employee> employees, decimal Salary)
         {
             int Count = 0;
             bool found = false;
@@ -52,7 +60,7 @@ namespace Employee_Managment_System
             }
             return Count;
         }
-        public static void UpdateEmployeeSalary(List<Employee>employees,Dictionary<int, Employee> employeeDictionary, int id, double newsalary)
+        public static void UpdateEmployeeSalary(List<Employee>employees,Dictionary<int, Employee> employeeDictionary, int id, decimal newsalary)
         {
             Employee? test = FindEmployeeById(employeeDictionary, id);
             if (test != null)
@@ -104,17 +112,10 @@ namespace Employee_Managment_System
         }
         public static Employee? FindEmployeeById(Dictionary<int, Employee> employeeDictionary, int id)
         {
-
-
-            if (employeeDictionary.TryGetValue(id, out Employee? value))
-            {
+            employeeDictionary.TryGetValue(id, out Employee? value);
+            
                 return value;
-            }
-            else
-            {
-
-                return null;
-            }
+ 
         }
 
 
@@ -134,63 +135,20 @@ namespace Employee_Managment_System
         }
         public static void SaveEmployee(List<Employee> employees)
         {
-            using (var sw = new StreamWriter("employees.txt"))
+            var options = new JsonSerializerOptions
             {
-                foreach (var employee in employees)
-                {
-
-                    if (employee is Developer developer)
-                    {
-                        sw.WriteLine($"{employee.ID}|{employee.salary}|{employee.Name}|" +
-                            $"{employee.state}|Developer|{developer.ProgrammingLanguage}");
-                    }
-                    else if (employee is Manager manager)
-                    {
-                        sw.WriteLine($"{employee.ID}|{employee.salary}|{employee.Name}|" +
-                            $"{employee.state}|Manager|{manager.TeamSize}");
-                    }
-                    else
-                    {
-                        sw.WriteLine($"{employee.ID}|{employee.salary}|{employee.Name}|{employee.state}|Employee");
-                    }
-                }
-            }
+                WriteIndented = true,
+            };
+            string json=JsonSerializer.Serialize(employees,options);
+            File.WriteAllText("employees.json", json);
         }
         public static List<Employee> LoadEmployees()
         {
-            List<Employee> employees = new List<Employee>();
-            if (!File.Exists("employees.txt"))
-            {
-                return employees;
-            }
-            using (var sr = new StreamReader("employees.txt"))
-            {
-                string? line;
-                while ((line = sr.ReadLine()) != null)
-                {
-                 string[]parts =line.Split("|");
-                    int id = int.Parse(parts[0]);
-                    double salary=double.Parse(parts[1]);
-                    string name=parts[2];
-                    EmployeeState state=Enum.Parse<EmployeeState>(parts[3]);
-                    Employee loadedEmployee;
-                    if (parts[4] == "Developer")
-                    {
-                        loadedEmployee=new Developer(id, name, salary,parts[5]);
-                    }
-                    else if(parts[4] == "Manager")
-                    {
-                        loadedEmployee=new Manager(id,name,salary,int.Parse(parts[5]));
-                    }
-                    else
-                    {
-                        loadedEmployee = new Employee(id, name, salary);
-                    }
-                    loadedEmployee.ChangeState(state);
-                    employees.Add(loadedEmployee);
-                }
-            }
-            return employees;
+            if (!File.Exists("employees.json"))
+                return new List<Employee>();
+            string json = File.ReadAllText("employees.json");
+            List<Employee>? employees = JsonSerializer.Deserialize<List<Employee>>(json);
+            return employees ?? new List<Employee>();
         }
     }
 }
